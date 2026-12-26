@@ -55,26 +55,34 @@ jobs:
       - name: Verify package and tag match
         run: node scripts/verify-package.mjs --tag "${GITHUB_REF_NAME}"
 
-      # Makes the workflow safe for the very first release: 0.1.0 is published
-      # manually (Trusted Publishing can only be attached to an existing
-      # package), so the v0.1.0 tag run validates everything and skips the
-      # actual upload instead of failing with "version already exists".
-      - name: Check whether this version is already on npm
+      # Safe for the very first release and for re-runs:
+      #  - version already on npm  -> skip (prevents "version already exists")
+      #  - package not on npm yet  -> skip (0.1.0 must be published manually first;
+      #    Trusted Publishing can only be attached to an existing package)
+      #  - package exists, version missing -> publish with provenance via OIDC
+      - name: Check package and version on npm
         id: published
         run: |
           VERSION=$(node -p "require('./dist/document-uploader/package.json').version")
           if npm view "ngx-document-uploader@${VERSION}" version >/dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "ngx-document-uploader@${VERSION} is already published; skipping npm publish."
+          elif ! npm view "ngx-document-uploader" version >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::ngx-document-uploader is not on npm yet. Publish 0.1.0 manually first (see PUBLISHING.md); skipping automated publish."
           else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "skip=false" >> "$GITHUB_OUTPUT"
             echo "ngx-document-uploader@${VERSION} will be published now."
           fi
 
       - name: Publish to npm with provenance
-        if: steps.published.outputs.exists != 'true'
+        if: steps.published.outputs.skip != 'true'
         run: npm publish ./dist/document-uploader --access public --provenance
 
       - name: Summary
         run: |
-          node -e "const p=require('./dist/document-uploader/package.json'); console.log('Published ' + p.name + '@' + p.version);" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.published.outputs.skip }}" = "true" ]; then
+            echo "Publish skipped: version already on npm, or package not yet bootstrapped (see PUBLISHING.md)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            node -e "const p=require('./dist/document-uploader/package.json'); console.log('Published ' + p.name + '@' + p.version);" >> "$GITHUB_STEP_SUMMARY"
+          fi

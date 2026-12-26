@@ -145,7 +145,7 @@ npx -y npm@latest trust github ngx-document-uploader \
 
 ## Fase 4 — Release `v0.1.0` en GitHub (~5 min)
 
-El workflow de publicación es idempotente: al subir el tag `v0.1.0` validará todo, verá que `0.1.0` ya está en npm y omitirá la subida (run verde).
+El workflow de publicación es idempotente: al subir el tag `v0.1.0` validará tests, formato, build, versión y paquete; si `0.1.0` ya está en npm omitirá la subida, y si el paquete aún no existe en npm también omitirá la subida con un aviso (`Publish skipped`). En ambos casos el run termina en verde, así que puedes crear el tag y el release de `v0.1.0` antes o después de la Fase 2.
 
 ```bash
 git tag -a v0.1.0 -m "v0.1.0"
@@ -157,7 +157,7 @@ gh release create v0.1.0 --verify-tag --generate-notes \
   --notes "Primera versión pública de ngx-document-uploader: subida de PDFs con visor integrado (pdf.js 6.5), pestañas multiarchivo, renombrar/eliminar, límites y Reactive Forms. Ver README y roadmap."
 ```
 
-- [ ] Comprobar el run de `Publish to npm` en Actions: debe mostrar `ngx-document-uploader@0.1.0 is already published; skipping npm publish.` y terminar en verde.
+- [ ] Comprobar el run de `Publish to npm` en Actions: debe terminar en verde mostrando `already published; skipping npm publish` (si ya publicaste `0.1.0`) o `not on npm yet ... skipping automated publish` (si aún no).
 - [ ] Revisar la release en GitHub (`gh release view v0.1.0 --web`).
 
 ## Fase 5 — Próximas versiones (tag → npm con provenance)
@@ -245,6 +245,6 @@ cd consumer && npm install && npm install ngx-document-uploader
 - [x] Repo `pablomillaquen/ngx-document-uploader` creado, público, `main` subido con el plugin y CI configurado.
 - [ ] `0.1.0` publicado manualmente y visible en npmjs.com.
 - [ ] Trusted Publisher de GitHub Actions configurado con `publish.yml` y **Allow npm publish**.
-- [ ] Tag `v0.1.0` + GitHub Release creados; workflow de publicación en verde (omite subida por existir ya).
+- [ ] Tag `v0.1.0` + GitHub Release creados; workflow de publicación en verde (omite la subida si la versión ya existe o si el paquete aún no está en npm).
 - [ ] Siguiente versión (`0.1.1+`): bump → commit → push → tag → workflow publica con provenance → release notes.
 - [ ] Smoke test de instalación desde npm en app Angular 21 y badges/README correctos.
