@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Unit tests, build & package check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check bundled pdf.js worker
+        run: npm run check:worker
+
+      - name: Check formatting
+        run: npm run prettier:check
+
+      - name: Unit tests (Vitest + jsdom)
+        run: npm test
+
+      - name: Build library
+        run: npm run build
+
+      - name: Verify release package
+        run: npm run verify:package

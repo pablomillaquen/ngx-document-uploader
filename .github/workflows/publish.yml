@@ -1,0 +1,80 @@
+name: Publish to npm
+
+# Triggered by version tags such as v0.1.0 (see PUBLISHING.md).
+# Authentication uses npm Trusted Publishing (OIDC): no NPM_TOKEN secret.
+# Prerequisites on npmjs.com (package Settings -> Trusted publishing):
+#   Publisher: GitHub Actions
+#   Organization or user: pablomillaquen
+#   Repository: ngx-document-uploader
+#   Workflow filename: publish.yml
+#   Allowed actions: npm publish
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write # OIDC token for Trusted Publishing + provenance
+
+jobs:
+  publish:
+    name: Build, verify and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      - name: Use latest npm (Trusted Publishing needs npm >= 11.5.1)
+        run: npm install -g npm@latest
+
+      - name: Show tool versions
+        run: node --version && npm --version
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check bundled pdf.js worker
+        run: npm run check:worker
+
+      - name: Check formatting
+        run: npm run prettier:check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build library
+        run: npm run build:lib
+
+      - name: Verify package and tag match
+        run: node scripts/verify-package.mjs --tag "${GITHUB_REF_NAME}"
+
+      # Makes the workflow safe for the very first release: 0.1.0 is published
+      # manually (Trusted Publishing can only be attached to an existing
+      # package), so the v0.1.0 tag run validates everything and skips the
+      # actual upload instead of failing with "version already exists".
+      - name: Check whether this version is already on npm
+        id: published
+        run: |
+          VERSION=$(node -p "require('./dist/document-uploader/package.json').version")
+          if npm view "ngx-document-uploader@${VERSION}" version >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "ngx-document-uploader@${VERSION} is already published; skipping npm publish."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "ngx-document-uploader@${VERSION} will be published now."
+          fi
+
+      - name: Publish to npm with provenance
+        if: steps.published.outputs.exists != 'true'
+        run: npm publish ./dist/document-uploader --access public --provenance
+
+      - name: Summary
+        run: |
+          node -e "const p=require('./dist/document-uploader/package.json'); console.log('Published ' + p.name + '@' + p.version);" >> "$GITHUB_STEP_SUMMARY"
