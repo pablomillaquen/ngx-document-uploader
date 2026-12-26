@@ -13,11 +13,13 @@ Guía para publicar **`ngx-document-uploader@0.1.0`** en GitHub y npmjs. Sustitu
 
 ## Estado actual (26 dic 2026)
 
-- **Repositorio GitHub**: [`pablomillaquen/ngx-document-uploader`](https://github.com/pablomillaquen/ngx-document-uploader) público, solo la librería y su documentación. CI en verde; tag anotado `v0.1.0` y release [`v0.1.0 — Initial release`](https://github.com/pablomillaquen/ngx-document-uploader/releases/tag/v0.1.0) publicados; la homepage del repo apunta a npm.
-- **npm**: [`ngx-document-uploader@0.1.0`](https://www.npmjs.com/package/ngx-document-uploader) **publicado** el 26-dic-2026 (`dist-tags.latest = 0.1.0`, 9 archivos, ~842 kB, licencia MIT).
-- **Método de la primera publicación**: `npm publish` directo falló con `E_STAGE_REQUIRED` porque el token local solo puede publicar en staging mientras el paquete no exista; la `0.1.0` se subió con `npm stage publish` y se aprobó con `npm stage approve` + verificación 2FA en el navegador. npm deja un placeholder `0.0.0-stage` que no es `latest`.
-- **Pendiente**: configurar **Trusted Publishing** en npmjs.com (Fase 3) para que los tags `v0.1.1+` publiquen solos con provenance. El intento por CLI (`npx -y npm@latest trust github ...`) devolvió `E403` porque el token granular local que omite 2FA no puede gestionar trusted publishers: hay que hacerlo desde la web de npm o con una sesión web con 2FA.
-- `0.1.0` no tiene atestación de provenance (publicación local); las siguientes sí.
+- **Repositorio GitHub**: [`pablomillaquen/ngx-document-uploader`](https://github.com/pablomillaquen/ngx-document-uploader) público, solo la librería y su documentación. CI en verde; tags/releases `v0.1.0` y [`v0.1.1 — npm README fix + provenance`](https://github.com/pablomillaquen/ngx-document-uploader/releases/tag/v0.1.1) publicados; la homepage del repo apunta a npm.
+- **npm**: [`ngx-document-uploader`](https://www.npmjs.com/package/ngx-document-uploader) con `latest = 0.1.1` (9 archivos, ~842 kB, licencia MIT).
+  - `0.1.0` se publicó el 26-dic-2026 con `npm stage publish` + `npm stage approve` (el `npm publish` directo daba `E_STAGE_REQUIRED` con el token local). npm deja el placeholder `0.0.0-stage`, que no es `latest`.
+  - `0.1.1` se publicó automáticamente desde el tag `v0.1.1` con **npm Trusted Publishing (OIDC) + provenance** (`publish.yml`, run `52023624268`): es la primera versión con atestación SLSA y la que hizo que **npmjs.com muestre el README**.
+- **Trusted Publishing**: ✅ configurado en npmjs.com → paquete → Settings/Access → Trusted publishing → GitHub Actions (`pablomillaquen`, `ngx-document-uploader`, `publish.yml`, **Allow npm publish**). El intento por CLI con el token granular local daba `E403` (los tokens que omiten 2FA no pueden gestionar trusted publishers); se hizo desde la web.
+- **README en npmjs.com**: resuelto en `0.1.1` (ver nota más abajo).
+- **Pendiente**: solo el anuncio/comunicación. Las próximas versiones se publican con bump + tag `vX.Y.Z`.
 
 Ya está preparado en el repositorio:
 
@@ -32,11 +34,15 @@ Ya está preparado en el repositorio:
 
 1. ~~Crear el repositorio público en GitHub y subir `main`~~ ✅ hecho; el push ejecuta CI.
 2. ~~Publicar `0.1.0` en npm desde este equipo (staged publish + aprobación 2FA)~~ ✅ hecho.
-3. Configurar **Trusted Publishing** en npm para el workflow `publish.yml` (pendiente; hacerlo desde npmjs.com).
+3. ~~Configurar **Trusted Publishing** en npm para el workflow `publish.yml`~~ ✅ hecho desde npmjs.com.
 4. ~~Crear el tag/release `v0.1.0` en GitHub~~ ✅ hecho; el workflow validó todo y omitió la subida porque el paquete aún no estaba en npm.
-5. A partir de `0.1.1`, cada versión se publica sola desde GitHub Actions con **provenance**, sin tokens.
+5. ~~Publicar `0.1.1` con tag → GitHub Actions → npm con provenance~~ ✅ hecho (y arregló el README en npmjs.com). Las siguientes versiones siguen el mismo flujo.
 
-> ¿Por qué la primera publicación es manual? npm solo permite asociar un Trusted Publisher a un paquete que ya existe en el registry. Además, la atestación de provenance solo la genera un entorno OIDC de CI (GitHub Actions); `0.1.0` no la tendrá y desde `0.1.1` sí.
+> ¿Por qué la primera publicación fue manual? npm solo permite asociar un Trusted Publisher a un paquete que ya existe en el registry. Además, la atestación de provenance solo la genera un entorno OIDC de CI (GitHub Actions); `0.1.0` no la tiene y desde `0.1.1` sí.
+
+### Nota — README en npmjs.com tras un staged publish
+
+La primera publicación con `npm stage publish` + `npm stage approve` (`0.1.0`) dejó la página de npmjs.com sin README (“This package does not have a README”) aunque el tarball incluía `README.md` y el registry lo tenía poblado (`npm view ngx-document-uploader readme` devolvía ~30 kB). Es un bug conocido de npm con el flujo staged ([npm/cli#9405](https://github.com/npm/cli/issues/9405)): la extracción/denormalización del README para la web no se ejecuta al aprobar el stage. **Solución**: publicar la siguiente versión con un `npm publish` normal (no staged). Se hizo con `0.1.1` vía Trusted Publishing y el README ya se muestra en npmjs.com. Para paquetes nuevos con staged bootstrap: publicar un patch por el flujo normal después de la primera aprobación.
 
 ## Fase 0 — Comprobaciones previas (~5 min)
 
@@ -92,11 +98,11 @@ npx -y npm@latest stage approve <stage-id>
 
 Las siguientes versiones se publican mediante tag + Trusted Publishing (Fase 5). Si alguna vez hay que publicar a mano, usar el flujo que permita npm en ese momento (staged publish + approve, o un token con 2FA).
 
-## Fase 3 — Configurar Trusted Publishing (OIDC) (~10 min)
+## Fase 3 — Trusted Publishing (OIDC) ✅ hecho
 
 Hacerlo **inmediatamente después** de que `0.1.0` exista en npm (un Trusted Publisher nuevo debe completar su primera publicación en **2 días** o caduca y hay que recrearlo).
 
-> **Estado: pendiente.** El intento por CLI desde este equipo (`npx -y npm@latest trust github ngx-document-uploader --repo pablomillaquen/ngx-document-uploader --file publish.yml --allow-publish -y`) devolvió `E403: Granular access tokens that bypass two-factor authentication may not perform this action`. Usa la **Opción A (web de npm)** o una sesión web con 2FA.
+> **Estado: ✅ configurado el 26-dic-2026 desde la web de npm** (Opción A). El intento por CLI (`npx -y npm@latest trust github ngx-document-uploader --repo pablomillaquen/ngx-document-uploader --file publish.yml --allow-publish -y`) devolvió `E403: Granular access tokens that bypass two-factor authentication may not perform this action`; los tokens granulares que omiten 2FA no pueden gestionar trusted publishers. Con el Trusted Publisher configurado y `npm publish` permitido, el tag `v0.1.1` publicó correctamente con provenance.
 
 **Opción A — web de npm** (paquete → Settings → Trusted publishing → GitHub Actions):
 
@@ -118,10 +124,10 @@ npx -y npm@latest trust github ngx-document-uploader \
   -y
 ```
 
-- [ ] `--allow-publish` / casilla **Allow npm publish** es obligatorio: desde el 3 de septiembre de 2026 un Trusted Publisher nuevo solo permite `npm stage publish` (aprobación manual con 2FA) salvo que se habilite explícitamente la publicación directa. Sin esto, `npm publish` del workflow será rechazado.
-- [ ] El `repository.url` de `package.json` debe coincidir con `pablomillaquen/ngx-document-uploader` (ya está configurado) o la validación OIDC falla.
-- [ ] El workflow `.github/workflows/publish.yml` ya incluye lo necesario: `permissions: id-token: write`, `setup-node@v6` con Node 24, actualización a npm latest y `npm publish --provenance` sin `NODE_AUTH_TOKEN`.
-- [ ] No crear secretos `NPM_TOKEN` (no son necesarios y son peores de rotar). Si algún día se usara un token granular como alternativa, habría que añadir `env: NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}` al paso de publicación.
+- [x] `--allow-publish` / casilla **Allow npm publish** es obligatorio: desde el 3 de septiembre de 2026 un Trusted Publisher nuevo solo permite `npm stage publish` (aprobación manual con 2FA) salvo que se habilite explícitamente la publicación directa. Sin esto, `npm publish` del workflow será rechazado.
+- [x] El `repository.url` de `package.json` debe coincidir con `pablomillaquen/ngx-document-uploader` (ya está configurado) o la validación OIDC falla.
+- [x] El workflow `.github/workflows/publish.yml` ya incluye lo necesario: `permissions: id-token: write`, `setup-node@v6` con Node 24, actualización a npm latest y `npm publish --provenance` sin `NODE_AUTH_TOKEN`.
+- [x] No crear secretos `NPM_TOKEN` (no son necesarios y son peores de rotar). Si algún día se usara un token granular como alternativa, habría que añadir `env: NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}` al paso de publicación.
 
 ## Fase 4 — Release `v0.1.0` en GitHub ✅ hecho
 
@@ -142,7 +148,7 @@ gh release create v0.1.0 --verify-tag --generate-notes \
 
 ## Fase 5 — Próximas versiones (tag → npm con provenance)
 
-> **Requisito**: completa antes la Fase 3 (Trusted Publisher con `publish.yml` y **Allow npm publish**). Sin él, el paso `npm publish` del workflow fallará al validar OIDC.
+> **Requisito**: Trusted Publisher configurado con `publish.yml` y **Allow npm publish** (Fase 3 ✅). Flujo ya probado con `v0.1.1`: run `52023624268` publicó `0.1.1` con provenance.
 
 SemVer: `patch` para fixes, `minor` para funcionalidades compatibles, `major` para cambios rompedores. Mientras sea `0.x`, un `minor` puede romper; documéntalo en las notas. Los tags deben ser `v<versión>` (lo exige `verify-package --tag`).
 
@@ -179,8 +185,8 @@ Qué hace el workflow automáticamente: `npm ci` → `check:worker` → `prettie
 
 ## Fase 6 — Verificación posterior y comunicación (~10 min)
 
-- [x] `npm view ngx-document-uploader versions` muestra `0.1.0` (más el placeholder `0.0.0-stage` de npm) y `npm dist-tag ls ngx-document-uploader` apunta `latest` a `0.1.0`.
-- [ ] En npmjs.com, la próxima versión publicada por CI muestra **Provenance** (atestación SLSA desde GitHub Actions) y el enlace al repositorio/commit (`0.1.0`, publicada en local, no la tiene).
+- [x] `npm view ngx-document-uploader versions` muestra `0.0.0-stage` (placeholder de npm), `0.1.0` y `0.1.1`; `npm dist-tag ls ngx-document-uploader` apunta `latest` a `0.1.1`.
+- [x] `0.1.1` (publicada por CI) tiene **Provenance** SLSA: `npm view ngx-document-uploader@0.1.1 dist.attestations` devuelve la URL de atestaciones y `predicateType: https://slsa.dev/provenance/v1`.
 - [x] Instalación real en Angular 21 (hecha con `0.1.0` desde el registry):
 
 ```bash
@@ -206,16 +212,16 @@ cd consumer && npm install && npm install ngx-document-uploader
 | Fuga de credenciales                                                     | Sin `NPM_TOKEN` en el repo: OIDC + 2FA; nunca commitear `.npmrc` ni tokens; usar códigos de recuperación.                                            |
 | Cambio de usuario/nombre de repo                                         | Actualizar metadatos de ambos `package.json`, `EXPECTED_REPO` en `verify-package.mjs`, badges y Trusted Publisher.                                   |
 | `0.1.0` sin provenance                                                   | Esperado; las publicaciones vía tag (`0.1.1+`) sí la incluyen.                                                                                       |
+| README vacío en npmjs.com tras el staged publish inicial                 | Bug de npm (npm/cli#9405): resolver publicando la siguiente versión con `npm publish` normal (hecho en `0.1.1` vía Trusted Publishing).              |
 | Tamaño del paquete (~843 kB, sobre todo worker + mapas)                  | Aceptable para el primer release; se pueden desactivar source maps o minificar más adelante.                                                         |
 | Compatibilidad futura con Angular 22                                     | `peerDependencies` admite `>=21.0.0`; probar con Angular 22 antes de anunciar soporte y ajustar si hiciera falta.                                    |
 
 ## Cronograma estimado (lo que queda)
 
-| Fase                                    | Tiempo      |
-| --------------------------------------- | ----------- |
-| 3. Trusted Publishing (web de npm, 2FA) | 10 min      |
-| 6. Anuncio y comunicación               | 5 min       |
-| **Total restante**                      | **~15 min** |
+| Fase                      | Tiempo    |
+| ------------------------- | --------- |
+| 6. Anuncio y comunicación | 5 min     |
+| **Total restante**        | **5 min** |
 
 ## Checklist final
 
@@ -223,7 +229,9 @@ cd consumer && npm install && npm install ngx-document-uploader
 - [x] `npm run release:check` en verde (110 tests unitarios + build + `verify:package`).
 - [x] Repo `pablomillaquen/ngx-document-uploader` creado, público, `main` subido con el plugin y CI configurado.
 - [x] `0.1.0` publicada vía staged publish + aprobación 2FA y visible en npmjs.com.
-- [ ] Trusted Publisher de GitHub Actions configurado con `publish.yml` y **Allow npm publish** (hacerlo desde npmjs.com).
+- [x] Trusted Publisher de GitHub Actions configurado con `publish.yml` y **Allow npm publish**.
 - [x] Tag `v0.1.0` + GitHub Release creados; workflow de publicación en verde (omitió la subida porque el paquete aún no estaba en npm).
-- [ ] Siguiente versión (`0.1.1+`): bump → commit → push → tag → workflow publica con provenance → release notes.
-- [x] Smoke test de instalación desde npm en app Angular 21 y badges/README correctos.
+- [x] Siguiente versión (`0.1.1`): bump → commit → push → tag `v0.1.1` → workflow publicó con provenance → release [`v0.1.1`](https://github.com/pablomillaquen/ngx-document-uploader/releases/tag/v0.1.1).
+- [x] README visible en npmjs.com (arreglado con la publicación regular de `0.1.1`; ver nota sobre npm/cli#9405).
+- [x] Smoke test de instalación desde npm en app Angular 21 y badges correctos.
+- [ ] Anuncio público (npm + GitHub + roadmap abierto a contribuciones).
