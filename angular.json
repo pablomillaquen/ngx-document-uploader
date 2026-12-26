@@ -1,0 +1,37 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "npm",
+    "analytics": false
+  },
+  "newProjectRoot": "projects",
+  "projects": {
+    "document-uploader": {
+      "projectType": "library",
+      "root": "projects/document-uploader",
+      "sourceRoot": "projects/document-uploader/src",
+      "prefix": "doc",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/document-uploader/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/document-uploader/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/document-uploader/tsconfig.spec.json"
+          }
+        }
+      }
+    }
+  }
+}

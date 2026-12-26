@@ -1,0 +1,45 @@
+{
+  "name": "ngx-document-uploader",
+  "version": "0.1.0",
+  "description": "Angular 21 standalone PDF uploader with a built-in pdf.js viewer, multi-file tabs, rename/delete actions and Reactive Forms support",
+  "keywords": [
+    "angular",
+    "angular-21",
+    "pdf",
+    "pdf-viewer",
+    "pdfjs",
+    "uploader",
+    "document",
+    "document-viewer",
+    "preview",
+    "drag-and-drop",
+    "rename",
+    "reactive-forms",
+    "standalone",
+    "ngx"
+  ],
+  "author": "Pablo Millaquén (https://github.com/pablomillaquen)",
+  "license": "MIT",
+  "homepage": "https://github.com/pablomillaquen/ngx-document-uploader#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pablomillaquen/ngx-document-uploader.git",
+    "directory": "projects/document-uploader"
+  },
+  "bugs": {
+    "url": "https://github.com/pablomillaquen/ngx-document-uploader/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@angular/common": ">=21.0.0",
+    "@angular/core": ">=21.0.0",
+    "@angular/forms": ">=21.0.0"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.5.438",
+    "tslib": "^2.3.0"
+  },
+  "sideEffects": false
+}

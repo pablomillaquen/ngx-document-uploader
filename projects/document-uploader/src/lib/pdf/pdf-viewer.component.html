@@ -1,0 +1,119 @@
+<div class="pdf-viewer">
+  @if (showToolbar() && status() === 'ready') {
+    <div class="pdf-toolbar" role="toolbar" aria-label="Controles del visor de PDF">
+      <div class="pdf-toolbar__group" role="group" aria-label="Paginación">
+        <button
+          type="button"
+          class="pdf-tool"
+          [disabled]="!canGoPrev()"
+          (click)="prevPage()"
+          aria-label="Página anterior"
+          title="Página anterior"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
+          </svg>
+        </button>
+        <span class="pdf-page-indicator" aria-live="polite" aria-atomic="true"
+          >Página {{ pageNumber() }} de {{ pageCount() }}</span
+        >
+        <button
+          type="button"
+          class="pdf-tool"
+          [disabled]="!canGoNext()"
+          (click)="nextPage()"
+          aria-label="Página siguiente"
+          title="Página siguiente"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="pdf-toolbar__group" role="group" aria-label="Zoom">
+        <button
+          type="button"
+          class="pdf-tool"
+          [disabled]="!canZoomOut()"
+          (click)="zoomOut()"
+          aria-label="Reducir zoom"
+          title="Reducir zoom"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 13H5v-2h14z" />
+          </svg>
+        </button>
+        <span class="pdf-zoom-value" aria-live="polite" aria-atomic="true"
+          >{{ zoomPercent() }}%</span
+        >
+        <button
+          type="button"
+          class="pdf-tool"
+          [disabled]="!canZoomIn()"
+          (click)="zoomIn()"
+          aria-label="Ampliar zoom"
+          title="Ampliar zoom"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="pdf-tool pdf-tool--text"
+          [disabled]="atFitWidth()"
+          (click)="resetZoom()"
+          title="Ajustar el PDF al ancho del visor"
+        >
+          Ajustar ancho
+        </button>
+      </div>
+    </div>
+  }
+
+  <div
+    #viewport
+    class="pdf-viewport"
+    tabindex="0"
+    role="region"
+    [attr.aria-label]="'Visor de PDF: ' + fileName()"
+    [attr.aria-busy]="isLoading() || isRendering() ? 'true' : null"
+  >
+    <div class="pdf-stage">
+      <canvas
+        #canvas
+        class="pdf-canvas"
+        [class.pdf-canvas--hidden]="status() !== 'ready'"
+        role="img"
+        [attr.aria-label]="
+          status() === 'ready'
+            ? 'Página ' + pageNumber() + ' de ' + pageCount() + ' de ' + fileName()
+            : null
+        "
+      ></canvas>
+    </div>
+
+    @if (isLoading()) {
+      <div class="pdf-overlay" role="status">
+        <span class="pdf-spinner" aria-hidden="true"></span>
+        <p class="pdf-overlay__title">Cargando vista previa…</p>
+      </div>
+    } @else if (status() === 'error') {
+      <div class="pdf-overlay pdf-overlay--error" role="alert">
+        <svg class="pdf-overlay__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m1 15h-2v-2h2zm0-4h-2V7h2z"
+          />
+        </svg>
+        <p class="pdf-overlay__title">No se pudo mostrar el PDF</p>
+        <p class="pdf-error-message">{{ errorMessage() }}</p>
+        <button type="button" class="pdf-retry" (click)="retry()">Reintentar</button>
+      </div>
+    } @else if (isRendering()) {
+      <div class="pdf-busy" role="status" aria-label="Actualizando vista previa">
+        <span class="pdf-spinner pdf-spinner--small" aria-hidden="true"></span>
+      </div>
+    }
+  </div>
+</div>

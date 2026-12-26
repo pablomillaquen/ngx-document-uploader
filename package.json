@@ -1,0 +1,52 @@
+{
+  "name": "ngx-document-uploader-workspace",
+  "version": "0.1.0",
+  "description": "Angular 21 standalone PDF uploader with a built-in pdf.js viewer, multi-file tabs, rename/delete actions and Reactive Forms support",
+  "private": true,
+  "packageManager": "npm@12.2.3",
+  "author": "Pablo Millaquén (https://github.com/pablomillaquen)",
+  "license": "MIT",
+  "homepage": "https://github.com/pablomillaquen/ngx-document-uploader#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pablomillaquen/ngx-document-uploader.git"
+  },
+  "bugs": {
+    "url": "https://github.com/pablomillaquen/ngx-document-uploader/issues"
+  },
+  "scripts": {
+    "ng": "ng",
+    "build": "ng build document-uploader",
+    "build:lib": "ng build document-uploader",
+    "watch": "ng build document-uploader --watch --configuration development",
+    "test": "ng test document-uploader --watch=false",
+    "test:watch": "ng test document-uploader",
+    "sync:worker": "node scripts/sync-pdf-worker.mjs",
+    "check:worker": "node scripts/sync-pdf-worker.mjs --check",
+    "prettier:check": "prettier --check .",
+    "prettier:write": "prettier --write .",
+    "verify:package": "node scripts/verify-package.mjs",
+    "release:check": "npm run check:worker && npm run prettier:check && npm test && npm run build && npm run verify:package",
+    "release:publish": "npm run release:check && npm publish ./dist/document-uploader --access public"
+  },
+  "dependencies": {
+    "@angular/common": "^21.2.0",
+    "@angular/compiler": "^21.2.0",
+    "@angular/core": "^21.2.0",
+    "@angular/forms": "^21.2.0",
+    "@angular/platform-browser": "^21.2.0",
+    "pdfjs-dist": "^6.5.438",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.2.34",
+    "@angular/cli": "^21.2.34",
+    "@angular/compiler-cli": "^21.2.0",
+    "jsdom": "^28.0.0",
+    "ng-packagr": "^21.2.0",
+    "prettier": "^3.8.1",
+    "typescript": "~5.9.2",
+    "vitest": "^4.0.8"
+  }
+}

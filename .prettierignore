@@ -1,0 +1,7 @@
+# Generated files — never format
+projects/document-uploader/pdf-worker/src/pdf-worker-source.ts
+dist
+package-lock.json
+test-results
+playwright-report
+blob-report

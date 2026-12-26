@@ -1,0 +1,268 @@
+<div
+  class="doc-uploader"
+  [class.doc-uploader--invalid]="showInvalid"
+  [class.doc-uploader--disabled]="disabled()"
+  [class.doc-uploader--dragging]="isDragging()"
+  [class.doc-uploader--filled]="count() > 0"
+  (dragenter)="onDragEnter($event)"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+  (drop)="onDrop($event)"
+>
+  <input
+    #fileInput
+    class="doc-file-input"
+    type="file"
+    hidden
+    [accept]="accept()"
+    [multiple]="multiple()"
+    [disabled]="disabled()"
+    tabindex="-1"
+    aria-hidden="true"
+    (change)="onFilesSelected($event)"
+  />
+
+  @if (count() === 0) {
+    <section class="doc-dropzone" aria-label="Zona para subir archivos">
+      <span class="doc-dropzone__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8zm-1 7V3.5L18.5 9zM8 13h8v2H8zm0 4h8v2H8zm0-8h3v2H8z"
+          />
+        </svg>
+      </span>
+      <p class="doc-dropzone__title">{{ placeholder() }}</p>
+      <p class="doc-dropzone__hint" [id]="hintId">
+        Formatos admitidos: {{ acceptedFormats() }}
+        @if (maxFileSizeLabel(); as size) {
+          · Máximo {{ size }} por archivo
+        }
+      </p>
+      <button
+        #emptyUploadBtn
+        type="button"
+        class="doc-btn doc-btn--primary"
+        [disabled]="disabled()"
+        [attr.aria-describedby]="hintId"
+        (click)="openFilePicker()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z" />
+        </svg>
+        {{ emptyActionLabel() }}
+      </button>
+    </section>
+  } @else {
+    <section class="doc-shell" [style.height]="height()" aria-label="Archivos cargados">
+      @if (count() > 1) {
+        <!-- When the control is disabled the tab buttons are disabled too; making the
+             scrollable strip itself focusable keeps horizontal overflow keyboard-reachable. -->
+        <div
+          class="doc-tabs"
+          role="tablist"
+          aria-label="Archivos cargados"
+          [attr.tabindex]="disabled() ? 0 : null"
+        >
+          @for (entry of metadata(); track entry.file; let i = $index) {
+            <div class="doc-tab" [class.doc-tab--active]="i === activeIndex()" role="presentation">
+              <button
+                #tabBtn
+                type="button"
+                role="tab"
+                class="doc-tab__button"
+                [id]="tabId(i)"
+                [attr.aria-selected]="i === activeIndex()"
+                [attr.aria-controls]="panelId"
+                [tabindex]="tabIndex(i)"
+                [disabled]="disabled()"
+                [title]="entry.file.name"
+                (click)="selectFile(i)"
+                (keydown)="onTabKeydown($event, i)"
+              >
+                <svg class="doc-pdf-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8zm-1 7V3.5L18.5 9zM8 13h8v2H8zm0 4h8v2H8zm0-8h3v2H8z"
+                  />
+                </svg>
+                <span class="doc-tab__name">{{ entry.file.name }}</span>
+                <span class="doc-tab__size">{{ formatSize(entry.file.size) }}</span>
+              </button>
+            </div>
+          }
+        </div>
+      } @else if (activeMeta(); as active) {
+        <div class="doc-filebar">
+          <svg class="doc-pdf-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8zm-1 7V3.5L18.5 9zM8 13h8v2H8zm0 4h8v2H8zm0-8h3v2H8z"
+            />
+          </svg>
+          <span class="doc-filebar__name" [title]="active.file.name">{{ active.file.name }}</span>
+          <span class="doc-filebar__size">{{ formatSize(active.file.size) }}</span>
+        </div>
+      }
+
+      <div
+        class="doc-preview"
+        role="tabpanel"
+        [id]="panelId"
+        [attr.aria-labelledby]="count() > 1 ? tabId(activeIndex()) : null"
+        [attr.aria-label]="
+          count() === 1 ? 'Vista previa de ' + (activeMeta()?.file?.name ?? '') : null
+        "
+      >
+        @if (activePreviewKind() === 'pdf') {
+          <doc-pdf-viewer
+            [file]="activeFile()"
+            [sourceKey]="activeSourceKey()"
+            [pdfWorkerSrc]="pdfWorkerSrc()"
+            (documentLoaded)="onViewerLoaded($event)"
+            (loadError)="onViewerError($event)"
+          />
+        } @else if (activePreviewKind() === 'unsupported') {
+          <div class="doc-unsupported">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8zm-1 7V3.5L18.5 9zM8 13h8v2H8zm0 4h8v2H8zm0-8h3v2H8z"
+              />
+            </svg>
+            <p class="doc-unsupported__title">Vista previa no disponible</p>
+            <p class="doc-unsupported__text">
+              Todavía no se puede previsualizar este tipo de archivo. Próximamente: DOCX, XLSX y
+              más.
+            </p>
+          </div>
+        }
+      </div>
+
+      <div class="doc-actions">
+        <div class="doc-actions__buttons">
+          <button
+            type="button"
+            class="doc-btn doc-btn--primary"
+            [disabled]="disabled()"
+            (click)="openFilePicker()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z" />
+            </svg>
+            {{ addMoreLabel() }}
+          </button>
+          @if (enableRename()) {
+            <button
+              type="button"
+              class="doc-btn"
+              [disabled]="disabled()"
+              (click)="openRenameDialog()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"
+                />
+              </svg>
+              Editar
+            </button>
+          }
+          <button
+            type="button"
+            class="doc-btn doc-btn--danger"
+            [disabled]="disabled()"
+            (click)="removeActive()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM8 9h8v10H8zm7.5-5-1-1h-5l-1 1H5v2h14V4z"
+              />
+            </svg>
+            Eliminar
+          </button>
+        </div>
+        @if (counterMax(); as max) {
+          <span
+            class="doc-counter"
+            [class.doc-counter--full]="atLimit()"
+            [attr.aria-label]="count() + ' de ' + max + ' archivos'"
+            >{{ count() }}/{{ max }}</span
+          >
+        }
+      </div>
+    </section>
+  }
+
+  @if (visibleIssues().length > 0) {
+    <div class="doc-alert" role="alert">
+      <svg class="doc-alert__icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z" />
+      </svg>
+      <div class="doc-alert__body">
+        <p class="doc-alert__title">{{ issueTitle() }}</p>
+        <ul class="doc-alert__list">
+          @for (issue of visibleIssues(); track $index) {
+            <li>{{ issue }}</li>
+          }
+        </ul>
+        @if (hiddenIssuesCount() > 0) {
+          <p class="doc-alert__more">y {{ hiddenIssuesCount() }} más…</p>
+        }
+      </div>
+    </div>
+  }
+
+  @if (isDragging()) {
+    <div class="doc-drop-overlay" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <path
+          d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96M14 13v4h-4v-4H7l5-5 5 5z"
+        />
+      </svg>
+      <p>{{ count() > 0 ? 'Suelta para añadir' : 'Suelta para subir' }}</p>
+    </div>
+  }
+
+  <dialog
+    #renameDialog
+    class="doc-dialog"
+    [attr.aria-labelledby]="dialogTitleId"
+    (close)="onRenameDialogClose()"
+  >
+    <form class="doc-dialog__form" method="dialog" novalidate (submit)="onRenameSubmit($event)">
+      <h2 class="doc-dialog__title" [id]="dialogTitleId">Renombrar archivo</h2>
+      <label class="doc-dialog__label" [for]="dialogInputId">Nombre del archivo</label>
+      <div class="doc-dialog__field" [class.doc-dialog__field--error]="renameError()">
+        <input
+          #renameInput
+          class="doc-dialog__input"
+          type="text"
+          [id]="dialogInputId"
+          autocomplete="off"
+          spellcheck="false"
+          autofocus
+          [attr.maxlength]="255"
+          [attr.aria-invalid]="renameError() ? 'true' : null"
+          [attr.aria-describedby]="renameError() ? dialogErrorId : dialogHintId"
+          (input)="onRenameInput()"
+        />
+        @if (activeExtension(); as extension) {
+          <span class="doc-dialog__suffix" aria-hidden="true">{{ extension }}</span>
+        }
+      </div>
+      <p class="doc-dialog__hint" [id]="dialogHintId">
+        Solo se cambia el nombre; el contenido no se modifica.
+        @if (activeExtension(); as extension) {
+          La extensión {{ extension }} se conserva.
+        }
+      </p>
+      @if (renameError(); as error) {
+        <p class="doc-dialog__error" [id]="dialogErrorId" role="alert">{{ error }}</p>
+      }
+      <div class="doc-dialog__actions">
+        <button type="button" class="doc-btn" (click)="closeRenameDialog()">Cancelar</button>
+        <button type="submit" class="doc-btn doc-btn--primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <span class="sr-only" role="status" aria-live="polite" aria-atomic="true" [id]="liveId">{{
+    announcement()
+  }}</span>
+</div>
