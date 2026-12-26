@@ -1,6 +1,6 @@
 {
   "name": "ngx-document-uploader-workspace",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Angular 21 standalone PDF uploader with a built-in pdf.js viewer, multi-file tabs, rename/delete actions and Reactive Forms support",
   "private": true,
   "packageManager": "npm@12.2.3",
